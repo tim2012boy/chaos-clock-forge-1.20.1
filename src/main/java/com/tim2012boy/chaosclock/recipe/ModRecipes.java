@@ -15,5 +15,9 @@ public final class ModRecipes {
             SERIALIZERS.register("secret_catalyst",
                     () -> new SimpleCraftingRecipeSerializer<>(SecretCatalystRecipe::new));
 
+    public static final RegistryObject<RecipeSerializer<LuckCatalystUpgradeRecipe>> SECRET_UPGRADE =
+            SERIALIZERS.register("secret_catalyst_upgrade",
+                    () -> new SimpleCraftingRecipeSerializer<>(LuckCatalystUpgradeRecipe::new));
+
     private ModRecipes() {}
 }

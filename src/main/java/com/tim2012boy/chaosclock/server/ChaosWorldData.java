@@ -7,14 +7,22 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
 public class ChaosWorldData extends SavedData {
     private static final String DATA_NAME = "chaos_clock";
+    private static final int RECENT_EVENT_LIMIT = 5;
+
     private int eventCount = 0;
     private int ticksRemaining = 200;
     private int catalystCharges = 0;
+    private int catalystLevel = 0;
     private String difficultyName = ChaosDifficulty.NORMAL.name();
     private String lastEvent = "Ожидание первого события";
     private boolean lastGood = true;
+    private final List<String> recentEventIds = new ArrayList<>();
 
     public static ChaosWorldData get(MinecraftServer server) {
         return get(server.overworld());
@@ -26,13 +34,19 @@ public class ChaosWorldData extends SavedData {
 
     public static ChaosWorldData load(CompoundTag tag) {
         ChaosWorldData data = new ChaosWorldData();
-        data.eventCount = tag.getInt("EventCount");
-        data.ticksRemaining = tag.contains("TicksRemaining") ? tag.getInt("TicksRemaining") : 200;
-        data.catalystCharges = tag.getInt("CatalystCharges");
+        data.eventCount = Math.max(0, tag.getInt("EventCount"));
+        data.ticksRemaining = tag.contains("TicksRemaining") ? Math.max(0, tag.getInt("TicksRemaining")) : 200;
+        data.catalystCharges = Math.max(0, tag.getInt("CatalystCharges"));
+        data.catalystLevel = Math.max(0, tag.getInt("CatalystLevel"));
         data.difficultyName = tag.getString("Difficulty");
         if (data.difficultyName.isBlank()) data.difficultyName = ChaosDifficulty.NORMAL.name();
         data.lastEvent = tag.contains("LastEvent") ? tag.getString("LastEvent") : "Ожидание первого события";
         data.lastGood = !tag.contains("LastGood") || tag.getBoolean("LastGood");
+        String recent = tag.getString("RecentEventIds");
+        if (!recent.isBlank()) {
+            data.recentEventIds.addAll(Arrays.asList(recent.split(",")));
+            while (data.recentEventIds.size() > RECENT_EVENT_LIMIT) data.recentEventIds.remove(0);
+        }
         return data;
     }
 
@@ -41,9 +55,11 @@ public class ChaosWorldData extends SavedData {
         tag.putInt("EventCount", eventCount);
         tag.putInt("TicksRemaining", ticksRemaining);
         tag.putInt("CatalystCharges", catalystCharges);
+        tag.putInt("CatalystLevel", catalystLevel);
         tag.putString("Difficulty", difficultyName);
         tag.putString("LastEvent", lastEvent);
         tag.putBoolean("LastGood", lastGood);
+        tag.putString("RecentEventIds", String.join(",", recentEventIds));
         return tag;
     }
 
@@ -61,6 +77,8 @@ public class ChaosWorldData extends SavedData {
     public void resetAfterDeath() {
         eventCount = 0;
         catalystCharges = 0;
+        catalystLevel = 0;
+        recentEventIds.clear();
         lastEvent = "Игрок погиб — счётчик сброшен";
         lastGood = false;
         resetTimer();
@@ -72,28 +90,54 @@ public class ChaosWorldData extends SavedData {
         setDirty();
     }
 
+    public void setEventCount(int count) {
+        eventCount = Math.max(0, count);
+        setDirty();
+    }
+
     public int getEventCount() { return eventCount; }
     public int getTicksRemaining() { return ticksRemaining; }
     public int getCatalystCharges() { return catalystCharges; }
+    public int getCatalystLevel() { return catalystLevel; }
+
     public int getScaledCount() {
         int cap = getDifficulty().scaleCap();
         return cap == Integer.MAX_VALUE ? eventCount : Math.min(eventCount, cap);
     }
+
     public ChaosDifficulty getDifficulty() { return ChaosDifficulty.byName(difficultyName); }
+
     public void setDifficulty(ChaosDifficulty difficulty) {
         difficultyName = difficulty.name();
         setDirty();
     }
-    public void activateCatalyst(int charges) {
+
+    public void activateCatalyst(int charges, int level) {
         catalystCharges = Math.max(1, charges);
+        catalystLevel = level >= 4 ? 4 : 1;
         setDirty();
     }
+
     public void consumeCatalystCharge() {
         if (catalystCharges > 0) catalystCharges--;
+        if (catalystCharges == 0) catalystLevel = 0;
         setDirty();
     }
+
+    public boolean wasRecentlyUsed(String eventId) {
+        return recentEventIds.contains(eventId);
+    }
+
+    public void rememberEvent(String eventId) {
+        recentEventIds.remove(eventId);
+        recentEventIds.add(eventId);
+        while (recentEventIds.size() > RECENT_EVENT_LIMIT) recentEventIds.remove(0);
+        setDirty();
+    }
+
     public String getLastEvent() { return lastEvent; }
     public boolean wasLastGood() { return lastGood; }
+
     public void setLastEvent(String message, boolean good) {
         lastEvent = message;
         lastGood = good;

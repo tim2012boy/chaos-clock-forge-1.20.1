@@ -6,17 +6,20 @@ public final class ChaosClientData {
     public static int eventCount = 0;
     public static int ticksRemaining = 200;
     public static int catalystCharges = 0;
+    public static int catalystLevel = 0;
     public static ChaosDifficulty difficulty = ChaosDifficulty.NORMAL;
     public static String lastEvent = "Ожидание первого события";
     public static boolean lastGood = true;
 
     private ChaosClientData() {}
 
-    public static void apply(int count, int ticks, int difficultyId, int catalyst, String event, boolean good) {
+    public static void apply(int count, int ticks, int difficultyId, int catalyst, int catalystStrength,
+                             String event, boolean good) {
         eventCount = count;
         ticksRemaining = Math.max(0, ticks);
         difficulty = ChaosDifficulty.byId(difficultyId);
         catalystCharges = catalyst;
+        catalystLevel = catalystStrength;
         lastEvent = event;
         lastGood = good;
     }

@@ -18,7 +18,7 @@ public class ChaosClockMod {
         IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
         ModItems.ITEMS.register(modBus);
         ModRecipes.SERIALIZERS.register(modBus);
-        ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, ChaosConfig.SPEC);
+        ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, ChaosConfig.SPEC);
         ModNetwork.register();
     }
 }

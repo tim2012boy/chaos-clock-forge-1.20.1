@@ -18,8 +18,11 @@ import net.minecraft.world.level.Level;
 import java.util.List;
 
 public class LuckCatalystItem extends Item {
-    public LuckCatalystItem(Properties properties) {
+    private final int power;
+
+    public LuckCatalystItem(Properties properties, int power) {
         super(properties);
+        this.power = power;
     }
 
     @Override
@@ -29,9 +32,11 @@ public class LuckCatalystItem extends Item {
             MinecraftServer server = serverPlayer.getServer();
             if (server != null) {
                 ChaosWorldData data = ChaosWorldData.get(server);
-                data.activateCatalyst(ChaosConfig.CATALYST_EVENT_COUNT.get());
-                serverPlayer.sendSystemMessage(Component.literal("Катализатор удачи активирован на "
-                        + data.getCatalystCharges() + " событий!").withStyle(ChatFormatting.LIGHT_PURPLE));
+                int duration = ChaosConfig.CATALYST_EVENT_COUNT.get() * power;
+                data.activateCatalyst(duration, power);
+                String kind = power == 4 ? "Усиленный катализатор" : "Катализатор удачи";
+                serverPlayer.sendSystemMessage(Component.literal(kind + " активирован на "
+                        + duration + " событий!").withStyle(ChatFormatting.LIGHT_PURPLE));
                 ModNetwork.syncAll(server, data);
                 if (!serverPlayer.getAbilities().instabuild) stack.shrink(1);
             }
@@ -41,9 +46,16 @@ public class LuckCatalystItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, Level level, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.literal("Следующие 5 событий:").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.literal("+25% к шансу хорошего исхода").withStyle(ChatFormatting.GREEN));
-        tooltip.add(Component.literal("x2 к шансу редкой награды").withStyle(ChatFormatting.LIGHT_PURPLE));
+        if (power == 4) {
+            tooltip.add(Component.literal("УСИЛЕННЫЙ КАТАЛИЗАТОР").withStyle(ChatFormatting.LIGHT_PURPLE));
+            tooltip.add(Component.literal("Действует в 4 раза дольше: 20 событий").withStyle(ChatFormatting.GRAY));
+            tooltip.add(Component.literal("+100 процентных пунктов к хорошему исходу").withStyle(ChatFormatting.GREEN));
+            tooltip.add(Component.literal("x8 к шансу редкой награды").withStyle(ChatFormatting.GOLD));
+        } else {
+            tooltip.add(Component.literal("Следующие 5 событий:").withStyle(ChatFormatting.GRAY));
+            tooltip.add(Component.literal("+25 процентных пунктов к хорошему исходу").withStyle(ChatFormatting.GREEN));
+            tooltip.add(Component.literal("x2 к шансу редкой награды").withStyle(ChatFormatting.LIGHT_PURPLE));
+        }
         tooltip.add(Component.literal("Эффект общий для всего мира").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

@@ -11,7 +11,10 @@ public final class ModItems {
             DeferredRegister.create(ForgeRegistries.ITEMS, ChaosClockMod.MOD_ID);
 
     public static final RegistryObject<Item> LUCK_CATALYST =
-            ITEMS.register("luck_catalyst", () -> new LuckCatalystItem(new Item.Properties().stacksTo(16)));
+            ITEMS.register("luck_catalyst", () -> new LuckCatalystItem(new Item.Properties().stacksTo(16), 1));
+
+    public static final RegistryObject<Item> UPGRADED_CATALYST =
+            ITEMS.register("upgraded_catalyst", () -> new LuckCatalystItem(new Item.Properties().stacksTo(16), 4));
 
     private ModItems() {}
 }

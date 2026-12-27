@@ -26,7 +26,7 @@ public final class ChaosConfig {
                 .comment("Reset the shared event counter when a player dies.")
                 .define("resetOnDeath", true);
         CATALYST_EVENT_COUNT = BUILDER
-                .comment("Number of event rolls improved by one Luck Catalyst.")
+                .comment("Base number of event rolls improved by one Luck Catalyst.")
                 .defineInRange("catalystEventCount", 5, 1, 100);
         BUILDER.pop();
     }
