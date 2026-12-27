@@ -29,14 +29,14 @@ public class InfinityBladeItem extends SwordItem {
     @Override
     public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
         boolean result = super.hurtEnemy(stack, target, attacker);
-        stack.setDamage(0);
+        stack.setDamageValue(0);
         return result;
     }
 
     @Override
     public boolean mineBlock(ItemStack stack, Level level, BlockState state, BlockPos pos, LivingEntity entity) {
         boolean result = super.mineBlock(stack, level, state, pos, entity);
-        stack.setDamage(0);
+        stack.setDamageValue(0);
         return result;
     }
 
