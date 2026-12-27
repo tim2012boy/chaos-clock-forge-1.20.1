@@ -10,14 +10,11 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantments;
-import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 import java.util.Random;
@@ -28,6 +25,12 @@ public final class ChaosEvents {
     public static void fire(MinecraftServer server, ChaosWorldData data) {
         List<ServerPlayer> players = server.getPlayerList().getPlayers();
         if (players.isEmpty()) return;
+
+        if (!ChaosConfig.GOOD_EVENTS_ENABLED.get() && !ChaosConfig.BAD_EVENTS_ENABLED.get()) {
+            data.setLastEvent("События отключены в конфиге", true);
+            data.resetTimer();
+            return;
+        }
 
         data.incrementEvents();
         int count = data.getEventCount();
@@ -48,12 +51,12 @@ public final class ChaosEvents {
         if (good) {
             if (count == 100) {
                 giveNetheriteSet(players);
-                announce(players, "Сотое событие: комплект незеритовой брони!", true);
+                announce(players, "Сотое событие: полный комплект незеритовой брони!", true);
                 data.setLastEvent("Королевский подарок — незеритовый комплект", true);
             } else if (rare && data.getDifficulty() == ChaosDifficulty.ENDLESS && count >= 500) {
                 giveEndlessReward(players);
-                announce(players, "ЛЕГЕНДАРНАЯ НАГРАДА: реликвия бесконечности!", true);
-                data.setLastEvent("Реликвия бесконечности получена", true);
+                announce(players, "ЛЕГЕНДАРНАЯ НАГРАДА: доспехи бесконечности!", true);
+                data.setLastEvent("Доспехи бесконечности получены", true);
             } else if (rare) {
                 giveAll(players, new ItemStack(Items.TOTEM_OF_UNDYING));
                 announce(players, "Редкая награда: тотем бессмертия!", true);
@@ -102,10 +105,12 @@ public final class ChaosEvents {
 
     private static void giveEndlessReward(List<ServerPlayer> players) {
         for (ServerPlayer player : players) {
-            ItemStack sword = enchanted(Items.NETHERITE_SWORD, "Реликвия бесконечности", 10);
-            sword.enchant(Enchantments.UNBREAKING, 10);
-            give(player, sword);
-            give(player, enchanted(Items.NETHERITE_CHESTPLATE, "Броня бесконечности", 10));
+            give(player, enchanted(Items.NETHERITE_HELMET, "Шлем бесконечности", 10));
+            give(player, enchanted(Items.NETHERITE_CHESTPLATE, "Нагрудник бесконечности", 10));
+            give(player, enchanted(Items.NETHERITE_LEGGINGS, "Поножи бесконечности", 10));
+            give(player, enchanted(Items.NETHERITE_BOOTS, "Сапоги бесконечности", 10));
+            give(player, new ItemStack(Items.TOTEM_OF_UNDYING, 2));
+            give(player, new ItemStack(Items.GOLDEN_APPLE, 8));
         }
     }
 
@@ -113,7 +118,7 @@ public final class ChaosEvents {
         ItemStack stack = new ItemStack(item);
         stack.setHoverName(Component.literal(name).withStyle(ChatFormatting.LIGHT_PURPLE));
         stack.enchant(Enchantments.ALL_DAMAGE_PROTECTION, level);
-        stack.enchant(Enchantments.UNBREAKING, 3);
+        stack.enchant(Enchantments.UNBREAKING, 10);
         stack.enchant(Enchantments.MENDING, 1);
         return stack;
     }
