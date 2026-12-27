@@ -20,8 +20,10 @@ public class ChaosWorldData extends SavedData {
     private int catalystCharges = 0;
     private int catalystLevel = 0;
     private String difficultyName = ChaosDifficulty.NORMAL.name();
-    private String lastEvent = "Ожидание первого события";
+    private String lastEvent = "Ожидание запуска";
     private boolean lastGood = true;
+    private boolean clockStarted = false;
+    private boolean infinityRewardClaimed = false;
     private final List<String> recentEventIds = new ArrayList<>();
 
     public static ChaosWorldData get(MinecraftServer server) {
@@ -40,8 +42,12 @@ public class ChaosWorldData extends SavedData {
         data.catalystLevel = Math.max(0, tag.getInt("CatalystLevel"));
         data.difficultyName = tag.getString("Difficulty");
         if (data.difficultyName.isBlank()) data.difficultyName = ChaosDifficulty.NORMAL.name();
-        data.lastEvent = tag.contains("LastEvent") ? tag.getString("LastEvent") : "Ожидание первого события";
+        data.lastEvent = tag.contains("LastEvent") ? tag.getString("LastEvent") : "Ожидание запуска";
         data.lastGood = !tag.contains("LastGood") || tag.getBoolean("LastGood");
+        data.clockStarted = tag.contains("ClockStarted")
+                ? tag.getBoolean("ClockStarted") : data.eventCount > 0;
+        data.infinityRewardClaimed = tag.getBoolean("InfinityRewardClaimed");
+
         String recent = tag.getString("RecentEventIds");
         if (!recent.isBlank()) {
             data.recentEventIds.addAll(Arrays.asList(recent.split(",")));
@@ -59,14 +65,31 @@ public class ChaosWorldData extends SavedData {
         tag.putString("Difficulty", difficultyName);
         tag.putString("LastEvent", lastEvent);
         tag.putBoolean("LastGood", lastGood);
+        tag.putBoolean("ClockStarted", clockStarted);
+        tag.putBoolean("InfinityRewardClaimed", infinityRewardClaimed);
         tag.putString("RecentEventIds", String.join(",", recentEventIds));
         return tag;
     }
 
     public boolean tick() {
+        if (!clockStarted) return false;
         if (ticksRemaining > 0) ticksRemaining--;
         setDirty();
         return ticksRemaining <= 0;
+    }
+
+    public boolean startClock() {
+        if (clockStarted) return false;
+        clockStarted = true;
+        lastEvent = "Начало веселья — таймер запущен!";
+        lastGood = true;
+        resetTimer();
+        setDirty();
+        return true;
+    }
+
+    public boolean isClockStarted() {
+        return clockStarted;
     }
 
     public void resetTimer() {
@@ -78,6 +101,7 @@ public class ChaosWorldData extends SavedData {
         eventCount = 0;
         catalystCharges = 0;
         catalystLevel = 0;
+        infinityRewardClaimed = false;
         recentEventIds.clear();
         lastEvent = "Игрок погиб — счётчик сброшен";
         lastGood = false;
@@ -93,6 +117,13 @@ public class ChaosWorldData extends SavedData {
     public void setEventCount(int count) {
         eventCount = Math.max(0, count);
         setDirty();
+    }
+
+    public boolean claimInfinityReward() {
+        if (eventCount < 500 || infinityRewardClaimed) return false;
+        infinityRewardClaimed = true;
+        setDirty();
+        return true;
     }
 
     public int getEventCount() { return eventCount; }

@@ -16,5 +16,11 @@ public final class ModItems {
     public static final RegistryObject<Item> UPGRADED_CATALYST =
             ITEMS.register("upgraded_catalyst", () -> new LuckCatalystItem(new Item.Properties().stacksTo(16), 4));
 
+    public static final RegistryObject<Item> START_OF_FUN =
+            ITEMS.register("start_of_fun", () -> new StartOfFunItem(new Item.Properties().stacksTo(1)));
+
+    public static final RegistryObject<Item> INFINITY_BLADE =
+            ITEMS.register("infinity_blade", InfinityBladeItem::new);
+
     private ModItems() {}
 }

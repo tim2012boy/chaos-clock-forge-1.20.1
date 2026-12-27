@@ -139,16 +139,18 @@ public final class ModNetwork {
         private final int difficulty;
         private final int catalyst;
         private final int catalystLevel;
+        private final boolean started;
         private final String lastEvent;
         private final boolean lastGood;
 
         public SyncMessage(int count, int ticks, int difficulty, int catalyst, int catalystLevel,
-                           String lastEvent, boolean lastGood) {
+                           boolean started, String lastEvent, boolean lastGood) {
             this.count = count;
             this.ticks = ticks;
             this.difficulty = difficulty;
             this.catalyst = catalyst;
             this.catalystLevel = catalystLevel;
+            this.started = started;
             this.lastEvent = lastEvent;
             this.lastGood = lastGood;
         }
@@ -156,7 +158,7 @@ public final class ModNetwork {
         public static SyncMessage from(ChaosWorldData data) {
             return new SyncMessage(data.getEventCount(), data.getTicksRemaining(),
                     data.getDifficulty().ordinal(), data.getCatalystCharges(), data.getCatalystLevel(),
-                    data.getLastEvent(), data.wasLastGood());
+                    data.isClockStarted(), data.getLastEvent(), data.wasLastGood());
         }
 
         public static void encode(SyncMessage msg, FriendlyByteBuf buf) {
@@ -165,13 +167,15 @@ public final class ModNetwork {
             buf.writeVarInt(msg.difficulty);
             buf.writeVarInt(msg.catalyst);
             buf.writeVarInt(msg.catalystLevel);
+            buf.writeBoolean(msg.started);
             buf.writeUtf(msg.lastEvent, 512);
             buf.writeBoolean(msg.lastGood);
         }
 
         public static SyncMessage decode(FriendlyByteBuf buf) {
             return new SyncMessage(buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
-                    buf.readVarInt(), buf.readVarInt(), buf.readUtf(512), buf.readBoolean());
+                    buf.readVarInt(), buf.readVarInt(), buf.readBoolean(),
+                    buf.readUtf(512), buf.readBoolean());
         }
 
         public static void handle(SyncMessage msg, Supplier<NetworkEvent.Context> context) {
@@ -179,7 +183,8 @@ public final class ModNetwork {
             ctx.enqueueWork(() -> net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(
                     net.minecraftforge.api.distmarker.Dist.CLIENT,
                     () -> () -> com.tim2012boy.chaosclock.client.ChaosClientData.apply(msg.count, msg.ticks,
-                            msg.difficulty, msg.catalyst, msg.catalystLevel, msg.lastEvent, msg.lastGood)));
+                            msg.difficulty, msg.catalyst, msg.catalystLevel, msg.started,
+                            msg.lastEvent, msg.lastGood)));
             ctx.setPacketHandled(true);
         }
     }

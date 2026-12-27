@@ -22,6 +22,8 @@ public final class ChaosServerEvents {
         if (server.getPlayerList().getPlayers().isEmpty()) return;
 
         ChaosWorldData data = ChaosWorldData.get(server);
+        if (!data.isClockStarted()) return;
+
         boolean due = data.tick();
         if (due) {
             ChaosEvents.fire(server, data);

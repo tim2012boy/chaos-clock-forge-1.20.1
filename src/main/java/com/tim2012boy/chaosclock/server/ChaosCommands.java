@@ -32,12 +32,17 @@ public final class ChaosCommands {
 
                                                     data.setEventCount(target);
                                                     data.setLastEvent("Счётчик событий пропущен до " + target, true);
+                                                    boolean infinityGranted = ChaosEvents.grantInfinityMilestoneForSkip(
+                                                            context.getSource().getServer(), data);
                                                     data.resetTimer();
                                                     ModNetwork.syncAll(context.getSource().getServer(), data);
+                                                    String rewardText = infinityGranted
+                                                            ? " Оружие Бесконечности выпало!"
+                                                            : "";
                                                     context.getSource().sendSuccess(() -> Component.literal(
                                                             "Chaos Clock: пропущено " + (target - current)
-                                                                    + " событий. Текущий счётчик: " + target + "."),
-                                                            true);
+                                                                    + " событий. Текущий счётчик: " + target + "."
+                                                                    + rewardText), true);
                                                     return target - current;
                                                 })))));
     }

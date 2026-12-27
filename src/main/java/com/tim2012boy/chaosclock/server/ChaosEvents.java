@@ -2,6 +2,7 @@ package com.tim2012boy.chaosclock.server;
 
 import com.tim2012boy.chaosclock.config.ChaosConfig;
 import com.tim2012boy.chaosclock.game.ChaosDifficulty;
+import com.tim2012boy.chaosclock.item.ModItems;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -41,6 +42,8 @@ public final class ChaosEvents {
                     (p, r, s) -> applyEffect(p, MobEffects.MOVEMENT_SPEED, 20 * 20, Math.min(2, s / 150))),
             new EventOption("cooked_food", "Запас провизии — выдана приготовленная еда.", 1,
                     (p, r, s) -> giveAll(p, new ItemStack(Items.COOKED_BEEF, Math.min(16, 3 + s / 30)))),
+            new EventOption("iron_sword", "Оружейный тайник — получен железный меч.", 20,
+                    (p, r, s) -> giveAll(p, new ItemStack(Items.IRON_SWORD))),
             new EventOption("iron_cache", "Железный тайник — получены слитки железа.", 20,
                     (p, r, s) -> giveAll(p, new ItemStack(Items.IRON_INGOT, Math.min(32, 4 + s / 10)))),
             new EventOption("emerald_pouch", "Изумрудный кошель — получены изумруды.", 30,
@@ -96,7 +99,7 @@ public final class ChaosEvents {
 
     public static void fire(MinecraftServer server, ChaosWorldData data) {
         List<ServerPlayer> players = server.getPlayerList().getPlayers();
-        if (players.isEmpty()) return;
+        if (players.isEmpty() || !data.isClockStarted()) return;
 
         if (!ChaosConfig.GOOD_EVENTS_ENABLED.get() && !ChaosConfig.BAD_EVENTS_ENABLED.get()) {
             data.setLastEvent("События отключены в настройках.", true);
@@ -109,6 +112,11 @@ public final class ChaosEvents {
         int scale = Math.max(1, data.getScaledCount());
         int catalystLevel = data.getCatalystLevel();
         boolean catalystActive = data.getCatalystCharges() > 0;
+        boolean infinityDrop = data.claimInfinityReward();
+
+        if (infinityDrop) {
+            dropInfinityBlade(players);
+        }
 
         double goodChance = data.getDifficulty().goodChance();
         if (catalystActive) {
@@ -127,8 +135,10 @@ public final class ChaosEvents {
         if (good && count == 100) {
             giveNetheriteSet(players);
             data.rememberEvent("hundredth_gift");
-            announce(players, "Сотое событие: полный комплект незеритовой брони!", true);
-            data.setLastEvent("Королевский подарок — незеритовый комплект", true);
+            String message = "Сотое событие: полный комплект незеритовой брони!";
+            if (infinityDrop) message += " Выпало Оружие Бесконечности!";
+            announce(players, message, true);
+            data.setLastEvent(message, true);
         } else {
             EventOption selected = chooseEvent(good ? GOOD_EVENTS : BAD_EVENTS, data, scale, random);
             selected.action().run(players, random, scale);
@@ -144,12 +154,29 @@ public final class ChaosEvents {
                     message += " Редкая награда: тотем бессмертия!";
                 }
             }
+            if (infinityDrop) message += " Выпало Оружие Бесконечности!";
 
             announce(players, message, good);
             data.setLastEvent(message, good);
         }
 
         data.resetTimer();
+    }
+
+    public static boolean grantInfinityMilestoneForSkip(MinecraftServer server, ChaosWorldData data) {
+        List<ServerPlayer> players = server.getPlayerList().getPlayers();
+        if (players.isEmpty() || !data.claimInfinityReward()) return false;
+        dropInfinityBlade(players);
+        String message = "500 событий! Оружие Бесконечности выпало игрокам.";
+        announce(players, message, true);
+        data.setLastEvent(message, true);
+        return true;
+    }
+
+    private static void dropInfinityBlade(List<ServerPlayer> players) {
+        for (ServerPlayer player : players) {
+            player.drop(new ItemStack(ModItems.INFINITY_BLADE.get()), false);
+        }
     }
 
     private static EventOption chooseEvent(List<EventOption> source, ChaosWorldData data, int scale, Random random) {
